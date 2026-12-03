@@ -13,9 +13,16 @@ const STATES = {
   wandering: "wandering",
 };
 let creatures = [];
+let video;
+let handPose;
 
-function setup() {
-  createCanvas(600, 400);
+async function setup() {
+  createCanvas(640, 480);
+  video = createCapture(VIDEO);
+  video.size(640, 480);
+  video.hide();
+  handPose = await ml5.handPose();
+  handPose.detectStart(video, gotHands);
   for (let i = 0; i < 20; i++) {
     let type;
     if (random() < 0.5) {
@@ -26,13 +33,25 @@ function setup() {
     creatures.push(new Creature(random(width), random(height), type));
   }
 }
-
+function gotHands(results) {
+  hands = results;
+}
 function draw() {
   background(240);
+  image(video, 0, 0);
+  for (let i = 0; i < hands.length; i++) {
+    let hand = hands[i];
+    for (let j = 0; j < hand.keypoints.length; j++) {
+      let keypoint = hand.keypoints[j];
+      fill(0, 255, 0);
+      noStroke();
+      circle(keypoint.x, keypoint.y, 10);
+    }
+  }
   for (let c of creatures) {
     let target = { x: mouseX, y: mouseY };
-    c.update();
-    c.show();
+    c.update(target);
+    c.show(target);
   }
 
   noStroke();
@@ -42,6 +61,7 @@ function draw() {
 }
 
 function mousePressed() {
+  let target = { x: mouseX, y: mouseY };
   for (let c of creatures) {
     // we don't want our code to depend on the mouse position
     if (dist(c.x, c.y, target.x, target.y) < 150) {
@@ -58,7 +78,7 @@ class Creature {
     this.state = STATES.wandering;
   }
 
-  update() {
+  update(target) {
     let d = dist(this.x, this.y, target.x, target.y);
     switch (this.state) {
       // wandering
@@ -102,7 +122,7 @@ class Creature {
     }
   }
 
-  show() {
+  show(target) {
     stroke(0);
     strokeWeight(1);
     if (this.state === STATES.fleeing) {
