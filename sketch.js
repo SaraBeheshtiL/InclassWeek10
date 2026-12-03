@@ -1,4 +1,4 @@
-// IAT 806 · In-class · 00 STARTER (State MAchine)
+// IAT 806 · In-class · 00 STARTER (State Machine)
 // ------------------------------------------------------------
 // Creatures that wander around, chase the mouse when it comes
 // close, and run away when you click near them.
@@ -30,6 +30,7 @@ function setup() {
 function draw() {
   background(240);
   for (let c of creatures) {
+    let target = { x: mouseX, y: mouseY };
     c.update();
     c.show();
   }
@@ -42,7 +43,8 @@ function draw() {
 
 function mousePressed() {
   for (let c of creatures) {
-    if (dist(c.x, c.y, mouseX, mouseY) < 150) {
+    // we don't want our code to depend on the mouse position
+    if (dist(c.x, c.y, target.x, target.y) < 150) {
       c.state = STATES.fleeing;
     }
   }
@@ -57,7 +59,7 @@ class Creature {
   }
 
   update() {
-    let d = dist(this.x, this.y, mouseX, mouseY);
+    let d = dist(this.x, this.y, target.x, target.y);
     switch (this.state) {
       // wandering
       case STATES.wandering:
@@ -72,11 +74,11 @@ class Creature {
       // chasing
       case STATES.chasing:
         if (this.type === "brave") {
-          this.x = lerp(this.x, mouseX, 0.05);
-          this.y = lerp(this.y, mouseY, 0.05);
+          this.x = lerp(this.x, target.x, 0.05);
+          this.y = lerp(this.y, target.y, 0.05);
         } else if (this.type === "timid") {
-          this.x = lerp(this.x, mouseX, 0.015);
-          this.y = lerp(this.y, mouseY, 0.015);
+          this.x = lerp(this.x, target.x, 0.015);
+          this.y = lerp(this.y, target.y, 0.015);
         }
         if (d > 150) {
           this.state = STATES.wandering;
@@ -85,7 +87,7 @@ class Creature {
         break;
       // fleeing
       case STATES.fleeing:
-        let angle = atan2(this.y - mouseY, this.x - mouseX);
+        let angle = atan2(this.y - target.y, this.x - target.x);
         if (this.type === "brave") {
           this.x += cos(angle) * 2;
           this.y += sin(angle) * 2;
@@ -113,7 +115,7 @@ class Creature {
     circle(this.x, this.y, 30);
 
     // the eye looks at the mouse
-    let angle = atan2(mouseY - this.y, mouseX - this.x);
+    let angle = atan2(target.y - this.y, target.x - this.x);
     fill(255);
     circle(this.x + cos(angle) * 6, this.y + sin(angle) * 6, 12);
     fill(0);
@@ -122,7 +124,7 @@ class Creature {
     //   // stop fleeing once we're far enough away
     //   if (
     //     this.state === STATES.fleeing &&
-    //     dist(this.x, this.y, mouseX, mouseY) > 200
+    //     dist(this.x, this.y, target.x, target.y) > 200
     //   ) {
     //     this.state === STATES.wandering;
     //   }
